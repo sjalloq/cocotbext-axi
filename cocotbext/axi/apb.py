@@ -399,17 +399,19 @@ class ApbMaster(ApbPause, Region, Reset):
                 while self.pause:
                     await clock_edge_event
 
-                await clock_edge_event
-
+                # Setup phase: drive address and control (PENABLE stays low)
                 if k == 0:
                     self.bus.paddr.value = cmd.address
                 else:
                     self.bus.paddr.value = word_addr + k*self.byte_lanes
                 self.bus.pprot.value = cmd.prot
-                self.bus.penable.value = True
                 self.bus.pwrite.value = pwrite
                 self.bus.pwdata.value = val
                 self.bus.pstrb.value = strb
+
+                # Access phase: assert PENABLE after one setup cycle
+                await clock_edge_event
+                self.bus.penable.value = True
 
                 await clock_edge_event
 
